@@ -2,12 +2,12 @@
 키워드 검색. JSON 데이터셋용 단순 구현.
 
 tokenize() - 검색어를 소문자 단어로, stopword 제거
-words() - 문서의 단어를 소문자 set으로
+words() - 문서의 단어를 소문자 list로
 count_matches() - 단어리스트에서 검색어로 시작하는 단어가 몇개
 score() - 문서 하나의 점수. 검색어마다 점수를 더함.
 make_excerpt() - 검색어 주변 1000자만 잘라서 돌려줌
 rank() - 문서목록을 검색어로 점수 매기고, 조문/판례별로 상위 3개씩 뽑아서 SearchHit 목록으로 돌려줌
-get_document() - JSON 파일을 읽어서 Document 목록으로 돌려줌
+get_documents() - JSON 파일을 읽어서 Document 목록으로 돌려줌 (처음 한 번만 읽고 재사용)
 search() - agent가 부르는 함수. 조문 최대 3개 + 판례 최대 3개를 SearchHit 목록으로 돌려줌
 read() - agent가 부르는 함수. id로 문서 전문을 돌려줌. 없으면 None. 
 
@@ -100,7 +100,7 @@ def rank(documents: list[Document], query: str, domain: str, per_type: int = 3) 
             )
     return hits
 
-# scored[:per_type]: 앞에서 5개만
+# scored[:per_type]: 점수 높은 순으로 per_type개만
 # 각각 SearchHit 쪽지로 만들어서 hits에 담기. 여기서 schemas/search.py의 양식이 쓰임.
 # 본문은 make_excerpt로 1000자만
 # 끝나면 조문3/판례3 총 6개.
