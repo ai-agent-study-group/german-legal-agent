@@ -36,10 +36,31 @@ class ChatRequest(BaseModel):
 
     )
 
+
+# 출처 하나. 프론트 출처 카드에 보여줄 정보.
+class Citation(BaseModel):
+    id: str = Field(description="자료 ID", examples=["oldp:law:129455"])
+    title: str = Field(description="제목", examples=["BGB § 551 Begrenzung und Anlage von Mietsicherheiten"])
+    url: str = Field(description="원문 링크", examples=["https://www.gesetze-im-internet.de/bgb/__551.html"])
+    kind: Literal["law", "case"] = Field(description="법 조항(law)인지 판례(case)인지")
+    date: str | None = Field(default=None, description="법은 개정일, 판례는 판결일 (YYYY-MM-DD)", examples=["2026-03-29"])
+    # 데이터의 type, revision_date/date 칸에서 가져옴
+
+
+# agent가 한 일 하나. 프론트의 "활동 기록"에 보여줌.
+class Activity(BaseModel):
+    type: Literal["search", "read", "answer", "error", "limit"] = Field(description="활동 종류")
+    label: str = Field(description="화면에 보일 이름", examples=["법 조항 검색"])
+    detail: str = Field(default="", description="자세한 내용", examples=["Mietsicherheit"])
+    # 프론트 web/lib/types.ts의 Activity와 같은 모양
+
+
+
 # server > front
 class ChatResponse(BaseModel):
     answer: str = Field(description="최종 답변 (Markdown)")
-    citations: list[str] = Field(description="답변에 사용한 출처 ID 목록", examples=[["housing-deposit"]])
+    citations: list[Citation] = Field(default_factory=list, description="답변에 사용한 출처")
+    activities: list[Activity] = Field(default_factory=list, description="답을 만들면서 agent가 한 일 (검색, 읽기 등)")
 
     # list[str]: 문자열 리스트. 예: ["housing-deposit", "bgb-551"]
     # 법률 정보라서 "어디서 나온 말인지" 출처가 중요. 그 출처 ID를 담는 칸
