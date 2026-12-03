@@ -18,9 +18,7 @@ npm run dev
 터미널에 표시된 주소(기본 http://localhost:3000)를 엽니다.
 다른 앱이 3000번 포트를 사용하면 `npm run dev -- --port 3001`로 실행합니다.
 
-- `/`: 소개와 분야 선택
-- `/housing`: 주거·임대 데모
-- `/visa`: 체류·비자 데모
+- `/`: 주거·임대 채팅. 백엔드(`NEXT_PUBLIC_API_URL`, 기본 http://localhost:8000)의 `POST /v1/chat`을 브라우저에서 바로 호출합니다. 백엔드를 먼저 켜세요: `cd ../backend && uv run uvicorn law_project.main:app --port 8000`
 - `/admin`: 스터디원용 페이지별 구현·학습 안내. 주소로 직접 접근하며 공개 메뉴에는 표시하지 않습니다.
 - `/study`: 기존 주소를 `/admin`으로 이동합니다.
 

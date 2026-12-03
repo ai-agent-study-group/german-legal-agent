@@ -2,216 +2,199 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
-  BookOpen,
   ChevronDown,
-  ExternalLink,
-  RotateCcw,
-  Search,
   Compass,
+  ExternalLink,
+  SquarePen,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { useChat } from "@/hooks/use-chat";
 import { domains } from "@/lib/agents/domains";
-import type { Domain } from "@/lib/types";
-export function ChatPanel({ domain }: { domain: Domain }) {
-  const config = domains[domain];
-  const { messages, busy, error, send, reset } = useChat(domain);
+
+const config = domains.housing;
+
+export function ChatPanel() {
+  const { messages, busy, error, send, reset } = useChat("housing");
   const [input, setInput] = useState("");
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (messages.length)
-      end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (messages.length) end.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, busy]);
-  async function submit() {
-    const text = input.trim();
-    if (!text || busy) return;
+
+  function submit(text = input) {
+    if (!text.trim() || busy) return;
     setInput("");
-    await send(text);
+    void send(text);
   }
-  return (
-    <div className="soft-card flex min-h-[570px] flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-7">
-        <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-            <Compass size={19} />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold">{config.label}</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              로컬 자료 · 규칙 기반 데모
-            </p>
-          </div>
+
+  const composer = (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+      className="w-full"
+    >
+      <label htmlFor="question" className="sr-only">
+        질문 입력
+      </label>
+      <div className="flex items-end gap-2 rounded-3xl border border-slate-200 bg-white p-2 pl-5 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.18)] focus-within:border-slate-300">
+        <textarea
+          id="question"
+          rows={1}
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          maxLength={2000}
+          placeholder="독일 주거·임대에 대해 물어보세요"
+          className="field-sizing-content max-h-48 min-h-10 flex-1 resize-none bg-transparent py-2 text-[15px] leading-6 outline-none placeholder:text-slate-400"
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter" &&
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing
+            ) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <button
+          type="submit"
+          disabled={busy || !input.trim()}
+          aria-label="질문 보내기"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white transition disabled:bg-slate-200 disabled:text-slate-400"
+        >
+          <ArrowUp size={18} />
+        </button>
+      </div>
+    </form>
+  );
+
+  if (!messages.length)
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-4 pb-24">
+        <h1 className="mb-8 text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+          무엇이 궁금하세요?
+        </h1>
+        {composer}
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-red-600">
+            {error}
+          </p>
+        )}
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {config.examples.map((q) => (
+            <button
+              key={q}
+              onClick={() => submit(q)}
+              disabled={busy}
+              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 transition hover:bg-slate-50"
+            >
+              {q}
+            </button>
+          ))}
         </div>
-        <Button
-          variant="ghost"
+      </div>
+    );
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4">
+      <div className="sticky top-14 z-10 flex justify-end bg-[var(--background)] py-2">
+        <button
           onClick={() => {
             reset();
             setInput("");
           }}
-          aria-label="대화 초기화"
-          className="text-slate-500"
+          className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-slate-500 hover:bg-slate-100"
         >
-          <RotateCcw size={14} />
-          <span className="hidden sm:inline">초기화</span>
-        </Button>
+          <SquarePen size={15} />새 대화
+        </button>
       </div>
-      <div
-        className="flex-1 space-y-6 px-5 py-7 sm:px-7"
-        aria-live="polite"
-        aria-busy={busy}
-      >
-        {!messages.length && (
-          <div className="mx-auto max-w-md py-12 text-center">
-            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-500">
-              <BookOpen size={25} />
-            </span>
-            <h3 className="mt-5 text-lg font-semibold">
-              궁금한 내용을 적어보세요
-            </h3>
-            <p className="mt-3 text-sm leading-7 text-slate-500">
-              준비된 자료를 찾고 읽는 과정을 보여드립니다.
-              <br />
-              아래 예시 질문부터 시작해도 좋아요.
-            </p>
-            <div className="mt-6 flex flex-col gap-2">
-              {config.examples.map((q) => (
-                <button
-                  key={q}
-                  onClick={() => void send(q)}
-                  className="rounded-xl border border-slate-200 px-4 py-3 text-left text-sm text-slate-600 transition hover:border-blue-300 hover:bg-blue-50"
-                >
-                  {q} <span className="float-right text-slate-500">↗</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {messages.map((message) => (
-          <article
-            key={message.id}
-            className={
-              message.role === "user"
-                ? "ml-auto max-w-[88%] rounded-2xl rounded-tr-sm bg-blue-600 px-5 py-4 text-sm leading-7 text-white"
-                : "max-w-[95%]"
-            }
-          >
-            {message.role === "assistant" && (
-              <p className="mb-2 text-xs font-medium text-slate-500">
-                {config.label} · 데모
+      <div className="flex-1 space-y-8 pb-8" aria-live="polite" aria-busy={busy}>
+        {messages.map((message) =>
+          message.role === "user" ? (
+            <div key={message.id} className="flex justify-end">
+              <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-3xl bg-slate-200/70 px-5 py-3 text-[15px] leading-7">
+                {message.content}
               </p>
-            )}
-            <p className="whitespace-pre-wrap break-words text-sm leading-7">
-              {message.content}
-            </p>
-            {message.result && (
-              <>
-                <div className="mt-4 space-y-2">
-                  {message.result.citations.map((source) => (
-                    <a
-                      key={source.id}
-                      href={source.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-700"
-                    >
-                      <div>
-                        <p className="text-xs font-medium">{source.title}</p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          확인 {source.reviewedAt.slice(0, 10)} ·{" "}
-                          {source.kind === "editorial_summary"
-                            ? "공식 자료의 학습용 요약"
-                            : "검토된 수집 자료"}
-                        </p>
-                      </div>
-                      <ExternalLink size={13} className="mt-1 shrink-0" />
-                    </a>
-                  ))}
-                </div>
-                <details className="mt-4 rounded-xl border border-dashed border-slate-200 p-3">
-                  <summary className="flex cursor-pointer items-center gap-2 text-xs text-slate-500">
-                    <Search size={13} />
-                    활동 기록 {message.result.activities.length}개
-                    <ChevronDown size={13} />
-                  </summary>
-                  <ol className="mt-4 space-y-3">
-                    {message.result.activities.map((activity, i) => (
-                      <li key={i} className="flex gap-3">
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] text-slate-500">
-                          {i + 1}
+            </div>
+          ) : (
+            <article key={message.id} className="flex gap-4">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white">
+                <Compass size={16} />
+              </span>
+              <div className="min-w-0 flex-1 pt-1">
+                <p className="whitespace-pre-wrap break-words text-[15px] leading-7">
+                  {message.content}
+                </p>
+                {!!message.result?.citations.length && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {message.result.citations.map((source) => (
+                      <a
+                        key={source.id}
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
+                      >
+                        <span className="text-slate-400">
+                          {source.kind === "law" ? "법 조항" : "판례"}
                         </span>
-                        <div>
-                          <p className="text-xs font-medium text-slate-700">
-                            {activity.label}
-                          </p>
-                          <p className="mt-1 break-words text-xs leading-5 text-slate-500">
-                            {activity.detail}
-                          </p>
-                        </div>
-                      </li>
+                        {source.title}
+                        {source.date && (
+                          <span className="text-slate-400">{source.date}</span>
+                        )}
+                        <ExternalLink size={12} />
+                      </a>
                     ))}
-                  </ol>
-                </details>
-              </>
-            )}
-          </article>
-        ))}
+                  </div>
+                )}
+                {!!message.result?.activities.length && (
+                  <details className="group mt-3 text-xs text-slate-500">
+                    <summary className="flex cursor-pointer list-none items-center gap-1">
+                      활동 기록 {message.result.activities.length}개
+                      <ChevronDown
+                        size={13}
+                        className="transition group-open:rotate-180"
+                      />
+                    </summary>
+                    <ol className="mt-2 space-y-1 border-l border-slate-200 pl-3">
+                      {message.result.activities.map((activity, i) => (
+                        <li key={i}>
+                          <span className="font-medium text-slate-700">
+                            {activity.label}
+                          </span>{" "}
+                          {activity.detail}
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
+              </div>
+            </article>
+          ),
+        )}
         {busy && (
-          <p className="animate-pulse text-sm text-slate-500" role="status">
-            데모 실행 중…
-          </p>
+          <div className="flex gap-4" role="status">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white">
+              <Compass size={16} className="animate-spin" />
+            </span>
+            <p className="animate-pulse pt-1.5 text-[15px] text-slate-400">
+              답변을 만드는 중…
+            </p>
+          </div>
         )}
         <div ref={end} />
       </div>
-      <div className="border-t border-slate-100 p-5 sm:p-6">
+      <div className="sticky bottom-0 bg-gradient-to-t from-[var(--background)] from-70% pt-4 pb-3">
         {error && (
-          <p role="alert" className="mb-3 text-sm text-red-600">
+          <p role="alert" className="mb-2 text-sm text-red-600">
             {error}
           </p>
         )}
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit();
-          }}
-        >
-          <label htmlFor="question" className="sr-only">
-            질문 입력
-          </label>
-          <div className="relative">
-            <Textarea
-              id="question"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-              maxLength={2000}
-              disabled={busy}
-              placeholder="궁금한 내용을 한국어로 입력하세요"
-              className="min-h-24 resize-none rounded-2xl bg-slate-50 p-4 pr-16"
-              onKeyDown={(event) => {
-                if (
-                  event.key === "Enter" &&
-                  !event.shiftKey &&
-                  !event.nativeEvent.isComposing
-                ) {
-                  event.preventDefault();
-                  void submit();
-                }
-              }}
-            />
-            <Button
-              type="submit"
-              size="icon"
-              disabled={busy || !input.trim()}
-              aria-label="질문 보내기"
-              className="absolute right-3 bottom-3 rounded-xl"
-            >
-              <ArrowUp size={18} />
-            </Button>
-          </div>
-          <p className="mt-3 text-center text-[11px] text-slate-500">
-            Enter 전송 · Shift+Enter 줄바꿈 · 새로고침하면 대화가 초기화됩니다.
-          </p>
-        </form>
+        {composer}
+        <p className="mt-2 text-center text-[11px] text-slate-400">
+          일반 정보 안내이며 법률 자문이 아닙니다. 출처 원문을 꼭 확인하세요.
+        </p>
       </div>
     </div>
   );

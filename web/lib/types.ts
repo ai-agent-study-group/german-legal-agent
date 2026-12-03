@@ -40,3 +40,16 @@ export interface ChatResult {
   citations: Citation[];
   activities: Activity[];
 }
+// 백엔드 POST /v1/chat 응답 (backend/src/law_project/schemas/chat.py)
+export interface LawCitation {
+  id: string;
+  title: string;
+  url: string;
+  kind: "law" | "case";
+  date: string | null;
+}
+export interface ChatResponse {
+  answer: string;
+  citations: LawCitation[];
+  activities: Activity[];
+}
