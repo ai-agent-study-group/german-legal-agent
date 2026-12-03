@@ -8,9 +8,13 @@ import {
   SquarePen,
 } from "lucide-react";
 import { useChat } from "@/hooks/use-chat";
-import { domains } from "@/lib/agents/domains";
+import Markdown from "react-markdown";
 
-const config = domains.housing;
+const examples = [
+  "보증금은 어떻게 나눠 낼 수 있나요?",
+  "임대계약 종료는 어떤 형식으로 알려야 하나요?",
+  "보증금 반환 시점을 알려주세요",
+];
 
 export function ChatPanel() {
   const { messages, busy, error, send, reset } = useChat("housing");
@@ -82,7 +86,7 @@ export function ChatPanel() {
           </p>
         )}
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          {config.examples.map((q) => (
+          {examples.map((q) => (
             <button
               key={q}
               onClick={() => submit(q)}
@@ -109,7 +113,11 @@ export function ChatPanel() {
           <SquarePen size={15} />새 대화
         </button>
       </div>
-      <div className="flex-1 space-y-8 pb-8" aria-live="polite" aria-busy={busy}>
+      <div
+        className="flex-1 space-y-8 pb-8"
+        aria-live="polite"
+        aria-busy={busy}
+      >
         {messages.map((message) =>
           message.role === "user" ? (
             <div key={message.id} className="flex justify-end">
@@ -123,9 +131,22 @@ export function ChatPanel() {
                 <Compass size={16} />
               </span>
               <div className="min-w-0 flex-1 pt-1">
-                <p className="whitespace-pre-wrap break-words text-[15px] leading-7">
-                  {message.content}
-                </p>
+                {/* react-markdown은 기본으로 HTML을 렌더링하지 않아 XSS에 안전 */}
+                <div className="markdown break-words text-[15px] leading-7">
+                  <Markdown
+                    components={{
+                      a: (props) => (
+                        <a
+                          {...props}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        />
+                      ),
+                    }}
+                  >
+                    {message.content}
+                  </Markdown>
+                </div>
                 {!!message.result?.citations.length && (
                   <div className="mt-4 flex flex-wrap gap-2">
                     {message.result.citations.map((source) => (

@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { ChatResponse, Domain, Turn } from "@/lib/types";
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-// ponytail: 브라우저에 보이는 토큰. 로컬(API_TOKEN 비움)용, 배포 전 인증 방식 다시 정하기
-const API_TOKEN = process.env.NEXT_PUBLIC_API_TOKEN || "dev";
-export interface Message extends Turn {
+import { askChat } from "@/lib/api";
+import type { ChatResponse, Domain } from "@/lib/types";
+// 화면에 보이는 대화 기록. 백엔드에는 마지막 질문 하나만 보낸다.
+export interface Message {
   id: string;
+  role: "user" | "assistant";
+  content: string;
   result?: ChatResponse;
 }
 export function useChat(domain: Domain) {
@@ -43,28 +44,7 @@ export function useChat(domain: Domain) {
     setError("");
     const timeout = setTimeout(() => abort.abort(), 20000);
     try {
-      const response = await fetch(`${API_URL}/v1/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${API_TOKEN}`,
-        },
-        signal: abort.signal,
-        body: JSON.stringify({
-          domain,
-          messages: next
-            .slice(-11)
-            .map(({ role, content }) => ({ role, content })),
-        }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok)
-        // 422 검증 오류는 detail이 배열이라 문자열일 때만 그대로 보여줌
-        throw new Error(
-          typeof result.detail === "string"
-            ? result.detail
-            : "요청에 실패했습니다.",
-        );
+      const result = await askChat(domain, text.trim(), abort.signal);
       if (revision !== version.current) return;
       setMessages([
         ...next,
@@ -79,11 +59,9 @@ export function useChat(domain: Domain) {
       if (revision === version.current) {
         setMessages(messages);
         setError(
-          e instanceof TypeError
-            ? "서버에 연결할 수 없습니다. 백엔드가 켜져 있는지 확인해주세요."
-            : e instanceof Error && e.name !== "AbortError"
-              ? e.message
-              : "응답 시간이 초과되었습니다. 다시 시도해주세요.",
+          e instanceof Error && e.name !== "AbortError"
+            ? e.message
+            : "응답 시간이 초과되었습니다. 다시 시도해주세요.",
         );
       }
     } finally {
