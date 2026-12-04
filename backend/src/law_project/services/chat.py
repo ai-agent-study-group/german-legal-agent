@@ -10,8 +10,9 @@ import groq
 from langgraph.errors import GraphRecursionError
 
 from law_project.agent.graph import MissingApiKeyError, build_graph, make_llm
+from law_project.agent.report import activities_from, citations_from
 from law_project.core.config import get_settings
-from law_project.schemas.chat import ChatResponse, Turn
+from law_project.schemas.chat import Activity, ChatResponse, Turn
 
 logger = logging.getLogger(__name__)
 
@@ -26,21 +27,33 @@ class AnswerUnavailableError(Exception):
 def create_answer(domain:str, messages:list[Turn]) -> ChatResponse:
     """
     도메인과 대화기록을 받아 답변과 출처를 돌려줌.
-    citations, activities는 아직 채우지 않는다 (빈 목록).
+    출처와 활동 기록은 모델이 실제로 요청한 도구 호출에서 만든다 (agent/report.py).
     """
     # 자료와 지시문이 임대차 전용이다. 다른 분야는 모델을 부르지 않고 바로 답한다 (비용 없음).
     if domain != "housing":
         return ChatResponse(answer=UNSUPPORTED_DOMAIN_ANSWER)
 
     history = [(m.role, m.content) for m in messages]  # [("user", "..."), ("assistant", "..."), ...]
+    produced = []  # agent가 만든 메시지. 상한에 걸려 중단돼도 그때까지의 기록이 남는다
     try:
         graph = build_graph(domain, make_llm(get_settings()))
-        result = graph.invoke({"messages": history})
+        # stream: 노드(모델, 도구)가 하나 끝날 때마다 그 결과를 받는다. invoke는 다 끝나야 결과를 준다.
+        for update in graph.stream({"messages": history}, stream_mode="updates"):
+            for node_output in update.values():
+                produced.extend(node_output["messages"])
     except GraphRecursionError:  # 모델 호출 상한에 닿음. 서버 오류가 아니므로 안내 문구로 답한다
-        return ChatResponse(answer=LIMIT_ANSWER)
+        activities = activities_from(produced)
+        activities.append(Activity(type="limit", label="호출 한도 도달", detail="검색·읽기를 멈췄습니다"))
+        return ChatResponse(answer=LIMIT_ANSWER, activities=activities)
     # MissingApiKeyError: 키 없음. GroqError: 한도 초과, 연결 실패, 시간 초과 등. OSError: 자료 파일을 못 읽음.
     except (MissingApiKeyError, groq.GroqError, OSError) as error:
         logger.exception("답변 생성 실패")  # 원인은 서버 로그에만 남기고 사용자에게는 보여 주지 않는다
         raise AnswerUnavailableError from error
 
-    return ChatResponse(answer=result["messages"][-1].content)  # 마지막 메시지 = 모델의 최종 답
+    activities = activities_from(produced)
+    activities.append(Activity(type="answer", label="답변 작성"))
+    return ChatResponse(
+        answer=produced[-1].content,  # 마지막 메시지 = 모델의 최종 답
+        citations=citations_from(produced, domain),
+        activities=activities,
+    )

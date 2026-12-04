@@ -5,10 +5,12 @@ from langchain_core.messages import AIMessage
 
 
 class FakeChatLLM:
-    """도구 요청 없이 바로 답하는 가짜 모델. error를 넣으면 호출할 때 그 예외를 낸다."""
+    """가짜 모델. replies에 넣은 메시지를 순서대로 돌려주고, 다 쓰면 도구 요청 없이 answer로 답한다.
+    error를 넣으면 호출할 때 그 예외를 낸다."""
 
     def __init__(self):
         self.answer = "가짜 답변"
+        self.replies: list[AIMessage] = []
         self.error: Exception | None = None
         self.received = []
 
@@ -19,6 +21,8 @@ class FakeChatLLM:
         self.received.append(messages)
         if self.error:
             raise self.error
+        if self.replies:
+            return self.replies.pop(0)
         return AIMessage(content=self.answer)
 
 

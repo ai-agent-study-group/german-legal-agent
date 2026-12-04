@@ -74,7 +74,7 @@ def test_chat_with_correct_token_is_200():
     body = res.json()
     assert body["answer"] == "가짜 답변" # conftest.py의 가짜 모델이 한 답
     assert body["citations"] == [] 
-    assert body["activities"] == []
+    assert [a["type"] for a in body["activities"]] == ["answer"] # 도구를 안 썼으니 답변 작성만
 # ----
 
 def test_wrong_domain_is_422():

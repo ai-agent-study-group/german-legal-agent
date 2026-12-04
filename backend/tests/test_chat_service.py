@@ -42,7 +42,9 @@ def test_unsupported_domain_does_not_call_model(fake_llm):
 
 def test_call_limit_returns_guide_message(fake_llm):
     fake_llm.error = GraphRecursionError()
-    assert create_answer("housing", QUESTION).answer == LIMIT_ANSWER
+    response = create_answer("housing", QUESTION)
+    assert response.answer == LIMIT_ANSWER
+    assert response.activities[-1].type == "limit"
 
 
 def test_model_connection_error_is_503(fake_llm):
