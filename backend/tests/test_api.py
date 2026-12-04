@@ -115,3 +115,24 @@ def test_openapi_documents_errors_and_tags():
     assert chat_op["tags"] == ["chat"]
     assert chat_op["summary"] == "법률 정보 질문하기"
     assert "HTTPBearer" in spec["components"]["securitySchemes"]
+
+# ---- CORS (브라우저의 사전 확인 요청)
+
+def preflight(origin: str):
+    headers = {
+        "Origin": origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization,content-type",
+    }
+    return make_client().options("/v1/chat", headers=headers)
+
+
+def test_cors_allows_frontend_origin():
+    res = preflight("http://localhost:3000")
+    assert res.status_code == 200
+    assert res.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_cors_rejects_other_origin():
+    res = preflight("http://evil.example")
+    assert "access-control-allow-origin" not in res.headers

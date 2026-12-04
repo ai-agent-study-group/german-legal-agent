@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = None # agent가 쓰는 모델(Groq)의 API 키
     llm_force_ipv4: bool = False # IPv6가 막힌 PC에서 모델 연결이 수십 초 멈출 때만 true
 
+    cors_origins: list[str] = ["http://localhost:3000"] # 브라우저에서 이 API를 부를 수 있는 프론트 주소
+    # .env에서는 JSON 목록으로 쓴다. 예: CORS_ORIGINS=["http://localhost:3000","https://example.com"]
+
     @property
     def docs_enabled(self) -> bool:
         return self.app_env != "prod" # prod 환경에서는 docs를 비활성화
