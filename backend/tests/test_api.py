@@ -72,7 +72,7 @@ def test_chat_with_correct_token_is_200():
     res = make_client().post("/v1/chat", json=VALID_BODY, headers=auth())
     assert res.status_code == 200
     body = res.json()
-    assert "보증금 질문" in body["answer"] # 보낸 질문이 stub답변안에 들어있는지 
+    assert body["answer"] == "가짜 답변" # conftest.py의 가짜 모델이 한 답
     assert body["citations"] == [] 
     assert body["activities"] == []
 # ----

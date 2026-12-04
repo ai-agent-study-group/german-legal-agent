@@ -25,6 +25,9 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("../web/data/samples") # 수집된 JSON 파일 위치 (backend 폴더 기준)
 
+    groq_api_key: SecretStr | None = None # agent가 쓰는 모델(Groq)의 API 키
+    llm_force_ipv4: bool = False # IPv6가 막힌 PC에서 모델 연결이 수십 초 멈출 때만 true
+
     @property
     def docs_enabled(self) -> bool:
         return self.app_env != "prod" # prod 환경에서는 docs를 비활성화
