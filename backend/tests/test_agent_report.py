@@ -56,3 +56,13 @@ def test_activities_follow_tool_calls(fake_llm):
 def test_searched_but_not_read_is_not_a_citation(fake_llm):
     fake_llm.replies = [request("search_sources", {"query": "Mietsicherheit"}, "1")]
     assert create_answer("housing", QUESTION).citations == []
+
+
+def test_answer_with_unseen_section_gets_warning(fake_llm):
+    fake_llm.replies = [request("read_source", {"source_id": SECTION_551}, "1")]
+    fake_llm.answer = "§ 551에 따라 나눠 낼 수 있습니다. § 126b도 보세요."
+    response = create_answer("housing", QUESTION)
+
+    assert response.answer.startswith(fake_llm.answer)
+    assert "§ 126b" in response.answer.split("⚠️")[1]
+    assert (response.activities[-1].type, response.activities[-1].detail) == ("error", "§ 126b")

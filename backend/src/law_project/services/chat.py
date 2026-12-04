@@ -9,6 +9,7 @@ import logging
 import groq
 from langgraph.errors import GraphRecursionError
 
+from law_project.agent.grounding import unsupported_sections
 from law_project.agent.graph import MissingApiKeyError, build_graph, make_llm
 from law_project.agent.report import activities_from, citations_from
 from law_project.core.config import get_settings
@@ -17,6 +18,10 @@ from law_project.schemas.chat import Activity, ChatResponse, Turn
 logger = logging.getLogger(__name__)
 
 UNSUPPORTED_DOMAIN_ANSWER = "지금은 주거·임대 분야만 안내할 수 있습니다."
+UNSUPPORTED_WARNING = (
+    "\n\n> ⚠️ 이 답변의 {sections}은(는) 검색한 자료에서 확인되지 않았습니다. "
+    "해당 부분은 근거가 없을 수 있으니 참고하지 마세요."
+)
 LIMIT_ANSWER = "검색을 여러 번 했지만 답을 만들지 못했습니다. 질문을 바꿔서 다시 시도해 주세요."
 
 
@@ -50,10 +55,21 @@ def create_answer(domain:str, messages:list[Turn]) -> ChatResponse:
         logger.exception("답변 생성 실패")  # 원인은 서버 로그에만 남기고 사용자에게는 보여 주지 않는다
         raise AnswerUnavailableError from error
 
+    answer = produced[-1].content  # 마지막 메시지 = 모델의 최종 답
     activities = activities_from(produced)
     activities.append(Activity(type="answer", label="답변 작성"))
+
+    # 근거 검사: 답에 나온 조문 번호가 도구 결과(type "tool")에 있었는지 본다. 없으면 답 끝에 경고를 붙인다.
+    source_texts = [m.content for m in produced if m.type == "tool"]
+    unsupported = unsupported_sections(answer, source_texts)
+    if unsupported:
+        sections = ", ".join(f"§ {number}" for number in unsupported)
+        answer += UNSUPPORTED_WARNING.format(sections=sections)
+        activities.append(Activity(type="error", label="근거 확인 필요", detail=sections))
+        logger.warning("자료에 없는 조문 번호: %s", sections)
+
     return ChatResponse(
-        answer=produced[-1].content,  # 마지막 메시지 = 모델의 최종 답
+        answer=answer,
         citations=citations_from(produced, domain),
         activities=activities,
     )
