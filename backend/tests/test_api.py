@@ -72,9 +72,9 @@ def test_chat_with_correct_token_is_200():
     res = make_client().post("/v1/chat", json=VALID_BODY, headers=auth())
     assert res.status_code == 200
     body = res.json()
-    assert "보증금 질문" in body["answer"] # 보낸 질문이 stub답변안에 들어있는지 
+    assert body["answer"] == "가짜 답변" # conftest.py의 가짜 모델이 한 답
     assert body["citations"] == [] 
-    assert body["activities"] == []
+    assert [a["type"] for a in body["activities"]] == ["answer"] # 도구를 안 썼으니 답변 작성만
 # ----
 
 def test_wrong_domain_is_422():
@@ -115,3 +115,24 @@ def test_openapi_documents_errors_and_tags():
     assert chat_op["tags"] == ["chat"]
     assert chat_op["summary"] == "법률 정보 질문하기"
     assert "HTTPBearer" in spec["components"]["securitySchemes"]
+
+# ---- CORS (브라우저의 사전 확인 요청)
+
+def preflight(origin: str):
+    headers = {
+        "Origin": origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization,content-type",
+    }
+    return make_client().options("/v1/chat", headers=headers)
+
+
+def test_cors_allows_frontend_origin():
+    res = preflight("http://localhost:3000")
+    assert res.status_code == 200
+    assert res.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_cors_rejects_other_origin():
+    res = preflight("http://evil.example")
+    assert "access-control-allow-origin" not in res.headers
