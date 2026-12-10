@@ -12,7 +12,7 @@ const weeks = [
     goal: "질문과 담당 역할을 전달하면 답변이 어떻게 바뀔까요?",
     dev: "모델 연결 자리를 살펴보고, 선택한 AI의 어댑터를 연결합니다.",
     everyone: "같은 질문을 다른 역할 설명으로 실행하고 답변을 비교합니다.",
-    file: "lib/providers/ · lib/agents/domains.ts",
+    file: "agent/legal_agent/prompts.py · graph.py",
   },
   {
     num: "02",
@@ -21,7 +21,7 @@ const weeks = [
     dev: "Python 수집 예제를 실행하고 검색·읽기 함수를 수정합니다.",
     everyone:
       "원문과 수집 결과를 비교하고, 검색에 필요한 한국어 키워드를 추가합니다.",
-    file: "scripts/scrape/ · lib/tools/sources.ts",
+    file: "scripts/scrape/ · agent/legal_agent/search.py",
   },
   {
     num: "03",
@@ -29,7 +29,7 @@ const weeks = [
     goal: "언제 검색하고, 언제 사용자에게 되물어야 할까요?",
     dev: "실제 모델의 도구 요청을 실행 루프에 연결합니다.",
     everyone: "활동 기록을 보고 도구 선택과 추가 질문이 적절한지 확인합니다.",
-    file: "lib/agents/run.ts · lib/providers/types.ts",
+    file: "agent/legal_agent/graph.py · tools.py",
   },
   {
     num: "04",
@@ -71,54 +71,32 @@ export default function Admin() {
         {[
           {
             route: "/",
-            title: "홈 · 분야 선택",
-            files: "app/page.tsx · components/site-header.tsx",
-            now: "서비스 소개와 두 분야로 가는 버튼을 표시합니다.",
-            steps: [
-              "사용자가 궁금한 분야를 고르게 합니다.",
-              "소개·예시 질문·출처 확인 방법을 정리합니다.",
-              "공개 메뉴는 주거·임대와 체류·비자만 유지합니다.",
-            ],
-          },
-          {
-            route: "/housing",
             title: "주거·임대 채팅",
+            files: "app/page.tsx · components/chat-panel.tsx · lib/api.ts",
+            now: "질문 하나를 백엔드 POST /v1/chat에 보내고 답변·출처·활동 기록을 표시합니다.",
+            steps: [
+              "백엔드를 켜고(backend/) 예시 질문으로 요청이 오가는지 확인합니다.",
+              "답변은 Markdown으로, 출처는 법 조항·판례 칩으로 보여줍니다.",
+              "agent 연결 후 출처와 활동 기록이 실제로 채워지는지 확인합니다.",
+            ],
+          },
+          {
+            route: "POST /v1/chat",
+            title: "답변이 만들어지는 서버 (백엔드)",
             files:
-              "app/housing/page.tsx · components/domain-page.tsx · components/chat-panel.tsx",
-            now: "공통 채팅 화면에 housing 분야와 예시 질문을 전달합니다.",
+              "backend/src/law_project/services/chat.py · agent/legal_agent/",
+            now: "현재는 stub으로 고정 문구를 돌려줍니다.",
             steps: [
-              "data/housing.json에 검토한 자료와 한국어 키워드를 추가합니다.",
-              "lib/agents/domains.ts에서 설명 범위와 되물어야 할 조건을 작성합니다.",
-              "계약 상황이 부족한 질문·보증금 근거·자료 없는 질문을 비교합니다.",
-            ],
-          },
-          {
-            route: "/visa",
-            title: "체류·비자 채팅",
-            files: "app/visa/page.tsx · lib/agents/domains.ts · data/visa.json",
-            now: "주거 페이지와 같은 화면을 사용하되 대화와 자료를 별도로 다룹니다.",
-            steps: [
-              "유학·취업 자료를 검토하고 data/visa.json에 등록합니다.",
-              "목적·현재 자격·관할 정보가 필요한 때 추가 질문 규칙을 작성합니다.",
-              "연장 질문 뒤 유학이라고 답했을 때 맥락과 출처를 확인합니다.",
-            ],
-          },
-          {
-            route: "/api/chat",
-            title: "답변이 만들어지는 서버",
-            files: "app/api/chat/route.ts · lib/agents/run.ts · lib/providers/",
-            now: "입력을 검증하고 데모 제공자가 검색·읽기 도구를 실행합니다.",
-            steps: [
-              "모델을 선택하고 ModelProvider 인터페이스에 맞는 연결 코드를 작성합니다.",
-              "모델의 도구 요청을 실행하고 결과를 다시 모델에 전달합니다.",
-              "실제 AI 모드 표시·시간 제한·사용량 제한을 연결합니다.",
+              "create_answer에서 agent를 호출해 answer·citations·activities를 채웁니다.",
+              "응답 시간 제한과 사용량 제한을 정합니다.",
+              "브라우저에 노출되지 않는 인증 방식을 정합니다.",
             ],
           },
           {
             route: "자료 준비",
             title: "Python 수집과 검토",
             files:
-              "scripts/scrape/ · data/pending/ · lib/sources/repository.ts",
+              "scripts/scrape/ · data/pending/ · backend/src/law_project/search/",
             now: "공식 페이지를 검토 대기 파일로 수집하고 사람이 승인한 자료만 읽습니다.",
             steps: [
               "수집 URL과 본문 위치를 sources.json에 지정합니다.",

@@ -1,42 +1,19 @@
+// 백엔드 POST /v1/chat 요청·응답 모양 (backend/src/law_project/schemas/chat.py)
 export type Domain = "housing" | "visa";
-export interface Source {
-  id: string;
-  domain: Domain;
-  title: string;
-  body: string;
-  url: string;
-  keywords: string[];
-  collectedAt: string;
-  reviewedAt: string;
-  reviewed: boolean;
-  language: string;
-  kind: "editorial_summary" | "scraped";
-}
-export interface SourceHit {
-  id: string;
-  title: string;
-  excerpt: string;
-  score: number;
-}
-export interface Citation {
-  id: string;
-  title: string;
-  url: string;
-  reviewedAt: string;
-  kind: Source["kind"];
-}
-export interface Turn {
-  role: "user" | "assistant";
-  content: string;
-}
 export interface Activity {
   type: "search" | "read" | "answer" | "error" | "limit";
   label: string;
   detail: string;
 }
-export interface ChatResult {
-  mode: "demo";
+export interface LawCitation {
+  id: string;
+  title: string;
+  url: string;
+  kind: "law" | "case";
+  date: string | null;
+}
+export interface ChatResponse {
   answer: string;
-  citations: Citation[];
+  citations: LawCitation[];
   activities: Activity[];
 }
