@@ -1,9 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { ChatResult, Domain, Turn } from "@/lib/types";
-export interface Message extends Turn {
+import { askChat } from "@/lib/api";
+import type { ChatResponse, Domain } from "@/lib/types";
+// 화면에 보이는 대화 기록. 백엔드에는 마지막 질문 하나만 보낸다.
+export interface Message {
   id: string;
-  result?: ChatResult;
+  role: "user" | "assistant";
+  content: string;
+  result?: ChatResponse;
 }
 export function useChat(domain: Domain) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -40,19 +44,7 @@ export function useChat(domain: Domain) {
     setError("");
     const timeout = setTimeout(() => abort.abort(), 20000);
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: abort.signal,
-        body: JSON.stringify({
-          domain,
-          messages: next
-            .slice(-11)
-            .map(({ role, content }) => ({ role, content })),
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "요청에 실패했습니다.");
+      const result = await askChat(domain, text.trim(), abort.signal);
       if (revision !== version.current) return;
       setMessages([
         ...next,

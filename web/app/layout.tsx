@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s · Germany Life Agent",
   },
   description:
-    "독일의 주거·임대와 체류·비자 정보를 한국어로 확인하고 공식 출처를 살펴보세요.",
+    "독일의 주거·임대 정보를 한국어로 확인하고 공식 출처를 살펴보세요.",
 };
 export default function RootLayout({
   children,
@@ -16,7 +16,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko">
-      <body>
+      <body className="flex min-h-dvh flex-col">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4"
@@ -25,10 +25,6 @@ export default function RootLayout({
         </a>
         <SiteHeader />
         {children}
-        <footer className="page-shell mt-16 flex flex-wrap justify-between gap-3 border-t border-slate-200 py-7 text-xs leading-6 text-slate-500">
-          <span>Germany Life Agent · 독일 생활 정보를 한국어로.</span>
-          <span>학습용 데모 · 실제 AI 미연결 · 일반 정보 안내</span>
-        </footer>
       </body>
     </html>
   );
